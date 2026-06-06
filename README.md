@@ -14,3 +14,5 @@ pnpm dev
 Push 到 `main` 分支后，GitHub Actions 自动构建并发布至 GitHub Pages。
 
 访问地址：https://jee-cyber.github.io/myBlog/
+
+> GitHub Pages 部署源：GitHub Actions
