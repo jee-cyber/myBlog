@@ -1,67 +1,17 @@
-@keyframes pulse-glow {
-  0%,
-  100% {
-    opacity: 1;
-    box-shadow: 0 0 4px var(--color-accent-green);
-  }
-  50% {
-    opacity: 0.6;
-    box-shadow: 0 0 12px var(--color-accent-green);
-  }
+@keyframes appear {
+  from { opacity: 0; transform: translateY(17px); }
 }
-
-@keyframes scan-sweep {
-  0% {
-    transform: translateY(-100%);
-  }
-  100% {
-    transform: translateY(100%);
-  }
+@keyframes fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .arrive { animation: appear .58s var(--ease) backwards; animation-delay: var(--delay, 0s); }
+  .page { animation: appear .45s var(--ease); }
+  dialog[open] { animation: appear .28s var(--ease); }
+  dialog[open]::backdrop { animation: fade-in .28s; }
 }
-
-@keyframes border-spin {
-  0% {
-    --angle: 0deg;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
-  100% {
-    --angle: 360deg;
-  }
-}
-
-@keyframes flicker {
-  0%,
-  100% {
-    opacity: 0.03;
-  }
-  50% {
-    opacity: 0.06;
-  }
-}
-
-@keyframes blink-cursor {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0;
-  }
-}
-
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
-}
-
-.animate-pulse-glow {
-  animation: pulse-glow 2s ease-in-out infinite;
-}
-
-.animate-float {
-  animation: float 3s ease-in-out infinite;
 }

@@ -1,11 +1,11 @@
 {
   "name": "neural-forge-portal",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc -b && vite build",
+    "build": "vue-tsc -b && vite build && node scripts/prerender.mjs",
     "preview": "vite preview",
     "type-check": "vue-tsc -b --noEmit"
   },
@@ -14,11 +14,11 @@
     "gsap": "^3.13.0",
     "pinia": "^2.3.1",
     "three": "^0.170.0",
-    "troika-three-text": "^0.52.4",
     "vue": "^3.5.13",
     "vue-router": "^4.5.0",
-    "xterm": "^5.3.0",
-    "xterm-addon-fit": "^0.8.0"
+    "lucide-vue-next": "0.544.0",
+    "@fontsource/jersey-10": "^5.2.5",
+    "highlight.js": "^11.11.1"
   },
   "devDependencies": {
     "@types/three": "^0.170.0",
@@ -30,5 +30,6 @@
     "vite": "^6.0.7",
     "vue-tsc": "^2.2.0",
     "@types/node": "^22.10.5"
-  }
+  },
+  "packageManager": "pnpm@9.15.9"
 }

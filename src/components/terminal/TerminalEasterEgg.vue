@@ -1,102 +1,55 @@
 <script setup lang="ts">
-import { ref, onMounted, nextTick } from 'vue'
-import { executeCommand, getWelcomeText } from './commands'
+import { nextTick, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { CornerDownLeft } from 'lucide-vue-next'
+import { run, welcome } from './commands'
 
-const expanded = ref(false)
+const emit = defineEmits<{ close: [] }>()
+const router = useRouter()
 const input = ref('')
-const history = ref<string[]>([])
-const outputLines = ref<string[]>([])
-const terminalRef = ref<HTMLElement | null>(null)
-const inputRef = ref<HTMLInputElement | null>(null)
-
-function toggle(): void {
-  expanded.value = !expanded.value
-  if (expanded.value) {
-    nextTick(() => inputRef.value?.focus())
-  }
+const output = ref([welcome])
+const screen = ref<HTMLElement>()
+const history: string[] = []
+let cursor = 0
+function recall(step: number) {
+  cursor = Math.min(history.length, Math.max(0, cursor + step))
+  input.value = history[cursor] ?? ''
 }
-
-function write(text: string): void {
-  if (text.includes('\r\n')) {
-    outputLines.value.push(...text.split('\r\n').filter(Boolean))
-  } else if (text.startsWith('\x1b[2J')) {
-    outputLines.value = []
-  } else {
-    outputLines.value.push(text)
-  }
-  nextTick(() => {
-    if (terminalRef.value) {
-      terminalRef.value.scrollTop = terminalRef.value.scrollHeight
-    }
-  })
-}
-
-function submit(): void {
+async function submit() {
   const cmd = input.value.trim()
   if (!cmd) return
-  outputLines.value.push(`> ${cmd}`)
-  history.value.push(cmd)
-  executeCommand(cmd, write)
   input.value = ''
-}
-
-onMounted(() => {
-  write(getWelcomeText())
-})
-
-function onKeydown(e: KeyboardEvent): void {
-  if (e.key === 'Enter') submit()
+  cursor = history.push(cmd)
+  if (cmd === 'exit') return emit('close')
+  if (cmd === 'clear') output.value = []
+  else {
+    output.value.push('$ ' + cmd, run(cmd, url => { emit('close'); router.push(url) }))
+  }
+  await nextTick()
+  screen.value?.scrollTo(0, screen.value.scrollHeight)
 }
 </script>
 
 <template>
-  <div class="terminal-wrapper">
-    <button
-      class="terminal-toggle hud-panel px-4 py--2 w-full text-left font-mono text-sm"
-      :aria-expanded="expanded"
-      @click="toggle"
-    >
-      <span style="color: var(--color-accent-green)">●</span>
-      COCKPIT TERMINAL — 点击{{ expanded ? '收起' : '展开' }}
-    </button>
-
-    <div v-if="expanded" class="terminal-body hud-panel mt-2 font-mono text-sm">
-      <div ref="terminalRef" class="terminal-output p-4 max-h-64 overflow-y-auto">
-        <div
-          v-for="(line, i) in outputLines"
-          :key="i"
-          class="leading-relaxed"
-          style="color: var(--color-accent-green)"
-        >
-          {{ line }}
-        </div>
-      </div>
-      <div class="terminal-input flex items-center gap-2 px-4 py-2 border-t border-cyan-900">
-        <span style="color: var(--color-accent-cyan)">$</span>
-        <input
-          ref="inputRef"
-          v-model="input"
-          type="text"
-          class="flex-1 bg-transparent outline-none font-mono text-sm"
-          style="color: var(--color-text-primary)"
-          aria-label="终端命令输入"
-          @keydown="onKeydown"
-        />
-      </div>
+  <div class="terminal">
+    <div ref="screen" class="display" role="log">
+      <pre v-for="(text, i) in output" :key="i">{{ text }}</pre>
     </div>
+    <form @submit.prevent="submit">
+      <code>$</code>
+      <input v-model="input" aria-label="终端命令" autocomplete="off" autocapitalize="none" spellcheck="false"
+        @keydown.up.prevent="recall(-1)" @keydown.down.prevent="recall(1)" />
+      <button class="icon-btn" aria-label="运行命令"><CornerDownLeft /></button>
+    </form>
   </div>
 </template>
 
 <style scoped>
-.terminal-body {
-  border-color: rgba(0, 240, 255, 0.2);
-}
-
-.terminal-output {
-  background: rgba(0, 0, 0, 0.4);
-}
-
-.terminal-input {
-  border-color: rgba(0, 240, 255, 0.15);
-}
+.terminal { padding: 0 22px 16px; color: var(--accent); }
+.display { max-height: 48svh; overflow: auto; }
+pre, input, code { font: 15px/1.8 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre { margin-bottom: 10px; }
+form { display: flex; align-items: center; gap: 10px; }
+input { font-size: 16px; flex: 1; min-width: 0; color: var(--ink); }
+input:focus { outline: none; }
 </style>

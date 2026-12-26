@@ -5,22 +5,24 @@ import UnoCSS from 'unocss/vite'
 
 export default defineConfig({
   base: '/myBlog/',
-  plugins: [vue(), UnoCSS()],
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-    },
-  },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          'three-core': ['three'],
-          troika: ['troika-three-text'],
-          xterm: ['xterm', 'xterm-addon-fit'],
-          gsap: ['gsap'],
-        },
+  plugins: [
+    vue(),
+    UnoCSS(),
+    {
+      name: 'blog-feed',
+      configureServer(server) {
+        server.middlewares.use(server.config.base + 'feed.xml', async (_, res, next) => {
+          try {
+            const { feed } = await server.ssrLoadModule('/src/feeds.ts')
+            res.setHeader('Content-Type', 'application/rss+xml; charset=utf-8')
+            res.end(feed())
+          } catch (error) { next(error) }
+        })
       },
     },
+  ],
+  build: { cssCodeSplit: false },
+  resolve: {
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
 })

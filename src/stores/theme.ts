@@ -7,7 +7,7 @@ export const useThemeStore = defineStore('theme', () => {
   function initTheme(): void {
     try {
       const saved = localStorage.getItem('neural-forge-theme') as 'dark' | 'light' | null
-      if (saved) theme.value = saved
+      if (saved === 'light' || saved === 'dark') theme.value = saved
     } catch {
       // localStorage 不可用
     }

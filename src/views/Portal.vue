@@ -1,135 +1,93 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
-import CockpitCanvas from '@/components/cockpit/CockpitCanvas.vue'
-import TypeWriterSlogan from '@/components/cockpit/hud/TypeWriterSlogan.vue'
-import StatusBar from '@/components/cockpit/hud/StatusBar.vue'
-import SkillTooltip from '@/components/cockpit/hud/SkillTooltip.vue'
-import ModulePanelGrid from '@/components/cockpit/hud/ModulePanelGrid.vue'
-import CapabilityRadar2D from '@/components/cockpit/hud/CapabilityRadar2D.vue'
-import TerminalEasterEgg from '@/components/terminal/TerminalEasterEgg.vue'
-import AppHeader from '@/components/layout/AppHeader.vue'
-import AppFooter from '@/components/layout/AppFooter.vue'
-import { skills } from '@/config/skills'
-import type { ModuleCard } from '@/types/portal'
+import { ref } from 'vue'
+import { ArrowRight, BookOpen, SquareTerminal } from 'lucide-vue-next'
+import { profile } from '@/config/profile'
+import { articles } from '@/content'
+import Workstation from '@/components/effects/Workstation.vue'
+import PixelIcon from '@/components/PixelIcon.vue'
+import ArticleGrid from '@/components/ArticleGrid.vue'
+import ProjectList from '@/components/ProjectList.vue'
+import { useEntrance } from '@/composables/useEntrance'
 
-const cockpitRef = ref<InstanceType<typeof CockpitCanvas> | null>(null)
-const scrolled = ref(false)
-const webglFailed = ref(false)
-const hoveredNodeId = ref<string | null>(null)
-const cameraProgress = ref(0)
-
-function onScroll(): void {
-  scrolled.value = window.scrollY > 40
-  const docHeight = document.documentElement.scrollHeight - window.innerHeight
-  cameraProgress.value = docHeight > 0 ? window.scrollY / docHeight : 0
-}
-
-function onNodeHover(nodeId: string | null): void {
-  hoveredNodeId.value = nodeId
-  if (nodeId) {
-    const skill = skills.find((s) => s.id === nodeId)
-    if (skill) {
-      cockpitRef.value?.setAccentFromCategory(skill.category)
-    }
-  }
-}
-
-function onModuleClick(mod: ModuleCard): void {
-  if (mod.externalUrl) {
-    window.open(mod.externalUrl, '_blank', 'noopener,noreferrer')
-  } else if (mod.id === 'contact') {
-    document.getElementById('terminal')?.scrollIntoView({ behavior: 'smooth' })
-  } else if (mod.id === 'resume') {
-    document.getElementById('status')?.scrollIntoView({ behavior: 'smooth' })
-  }
-}
-
-function onModuleHover(id: string | null): void {
-  cockpitRef.value?.highlightMarker(id)
-}
-
-onMounted(() => {
-  window.addEventListener('scroll', onScroll, { passive: true })
-  onScroll()
-})
-
-onUnmounted(() => {
-  window.removeEventListener('scroll', onScroll)
-})
+defineEmits<{ terminal: [] }>()
+const sections = ref<HTMLElement>()
+useEntrance(sections)
 </script>
 
 <template>
-  <div class="portal">
-    <div v-if="webglFailed" class="cockpit-fallback-bg" aria-hidden="true" />
-
-    <CockpitCanvas
-      ref="cockpitRef"
-      :camera-progress="cameraProgress"
-      @webgl-failed="webglFailed = true"
-      @node-hover="onNodeHover"
-    />
-
-    <AppHeader :scrolled="scrolled" />
-
-    <main class="portal-content relative z-10 pointer-events-none">
-      <!-- Hero -->
-      <section id="hero" class="min-h-screen flex flex-col items-center justify-center px-4 pointer-events-none">
-        <TypeWriterSlogan />
-        <div class="mt-6 pointer-events-auto">
-          <SkillTooltip :node-id="hoveredNodeId" />
+  <div>
+    <section id="hero" class="intro">
+      <Workstation @terminal="$emit('terminal')" />
+      <div class="wrap foreground">
+        <div class="intro-text">
+          <h1 class="arrive">Hi, I'm <span>{{ profile.name }}</span><i aria-hidden="true" /></h1>
+          <p class="role arrive">{{ profile.title }}</p>
+          <p class="bio arrive">从 AI Agent 到分布式系统，<br />记录我的工程实践、技术思考与创意实验。</p>
+          <div class="cta arrive">
+            <RouterLink to="/articles/" class="btn primary"><BookOpen />阅读文章</RouterLink>
+            <button class="btn secondary" @click="$emit('terminal')"><SquareTerminal />打开终端</button>
+          </div>
         </div>
-        <p
-          v-if="webglFailed"
-          class="mt-4 text-xs font-mono text-center pointer-events-auto"
-          style="color: var(--color-text-muted)"
-        >
-          3D 驾驶舱不可用，已切换至 2D HUD 模式
-        </p>
-        <a
-          href="#modules"
-          class="mt-12 text-xs font-mono animate-float pointer-events-auto"
-          style="color: var(--color-accent-cyan)"
-        >
-          ↓ 进入控制台
-        </a>
-      </section>
-
-      <!-- Status -->
-      <section id="status" class="max-w-4xl mx-auto px-4 py-16 pointer-events-auto">
-        <h2 class="hud-label mb-4">// SYSTEM STATUS</h2>
-        <StatusBar />
-      </section>
-
-      <!-- Modules -->
-      <section id="modules" class="max-w-5xl mx-auto px-4 py-16 pointer-events-auto">
-        <h2 class="hud-label mb-4">// MODULE CONSOLES</h2>
-        <ModulePanelGrid
-          @module-click="onModuleClick"
-          @module-hover="onModuleHover"
-        />
-      </section>
-
-      <!-- Capabilities -->
-      <section id="capabilities" class="max-w-4xl mx-auto px-4 py-16 pointer-events-auto">
-        <h2 class="hud-label mb-6">// CAPABILITY SPHERE</h2>
-        <CapabilityRadar2D />
-      </section>
-
-      <!-- Terminal -->
-      <section id="terminal" class="max-w-3xl mx-auto px-4 py-16 pointer-events-auto">
-        <h2 class="hud-label mb-4">// COCKPIT TERMINAL</h2>
-        <TerminalEasterEgg />
-      </section>
-
-      <div class="pointer-events-auto">
-        <AppFooter />
       </div>
-    </main>
+    </section>
+    <div ref="sections" class="wrap">
+      <section class="posts">
+        <div class="section-title">
+          <h2><PixelIcon kind="post" />精选文章</h2>
+          <RouterLink class="more" to="/articles/">全部文章 <ArrowRight /></RouterLink>
+        </div>
+        <ArticleGrid :posts="articles.slice(0, 3)" />
+      </section>
+      <section class="work">
+        <div class="section-title">
+          <h2><PixelIcon kind="folder" />项目精选</h2>
+          <RouterLink class="more" to="/projects/">全部项目 <ArrowRight /></RouterLink>
+        </div>
+        <ProjectList />
+      </section>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.portal-content {
-  padding-top: 3.5rem;
+.intro { position: relative; max-width: 1850px; margin-inline: auto; }
+.foreground { position: relative; display: flex; align-items: center; min-height: clamp(428px, 36.2vw, 668px); pointer-events: none; }
+.intro-text { pointer-events: auto; padding-block: 42px; }
+h1 { font: 400 clamp(76px, 7.25vw, 116px)/.96 var(--pixel); white-space: nowrap; margin-left: -.022em; }
+h1 span, h1 i { color: var(--accent); }
+h1 i { display: inline-block; width: .33em; height: .07em; background: currentColor; margin-left: .05em; animation: cursor 1.1s steps(1) infinite; }
+@keyframes cursor { 50% { opacity: .48; } }
+.intro:has(.stopped) h1 i { animation-play-state: paused; }
+.role { font-size: clamp(24px, 2vw, 32px); line-height: 1.4; font-weight: 650; margin-top: 12px; --delay: .08s; }
+.bio { color: var(--muted); font-size: clamp(16px, 1.25vw, 19px); line-height: 1.85; margin-top: 18px; --delay: .16s; }
+.cta { display: flex; gap: 15px; margin-top: 33px; --delay: .24s; }
+.posts { padding-top: clamp(38px, 3.6vw, 64px); }
+.work { padding-block: clamp(70px, 7vw, 108px) 24px; }
+@media (max-width: 1000px) {
+  h1 { font-size: 7.7vw; }
+  .bio { font-size: 15px; }
+  .cta { gap: 12px; }
+  .btn { padding-inline: 15px; font-size: 15px; }
+  .foreground { min-height: max(365px, 43vw); }
+}
+@media (min-width: 741px) and (max-width: 900px) {
+  .intro-text { padding-block: 28px; }
+  .foreground { min-height: 345px; }
+  .cta { margin-top: 24px; }
+}
+@media (max-width: 740px) {
+  .intro { display: flex; flex-direction: column-reverse; background: var(--sky); }
+  .foreground { min-height: 0; }
+  .intro-text { padding-block: 34px 32px; }
+  h1 { font-size: clamp(62px, 16.5vw, 90px); }
+  .role { margin-top: 8px; font-size: 22px; }
+  .bio { margin-top: 12px; font-size: 16px; line-height: 1.75; }
+  .cta { margin-top: 24px; }
+  .btn { padding-inline: 18px; }
+  .posts { padding-top: 27px; }
+}
+@media (max-width: 355px) {
+  .bio { font-size: 14px; }
+  .btn { padding-inline: 13px; }
 }
 </style>
