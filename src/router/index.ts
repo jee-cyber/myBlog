@@ -15,7 +15,7 @@ export function makeRouter() {
         path: articlePath(post.slug),
         component: () => import('@/views/Reader.vue'),
         props: { slug: post.slug },
-        meta: { title: post.title, description: post.summary, image: post.slug },
+        meta: { title: post.title, description: post.summary, image: post.cover },
       })),
       { path: '/projects/', component: () => import('@/views/Projects.vue'), meta: { title: '项目' } },
       { path: '/about/', component: () => import('@/views/About.vue'), meta: { title: '关于我' } },

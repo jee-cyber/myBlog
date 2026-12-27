@@ -1,0 +1,124 @@
+.post-editor {
+  color: #182642;
+  container: editor / inline-size;
+}
+.post-editor :is(h1, h2) { margin: 0; color: inherit; }
+.post-editor h1 { font-size: 22px; }
+.post-editor h2 { font-size: 16px; }
+.post-editor small { color: #717f98; font-size: 13px; }
+.editor-toolbar, .editor-toolbar > div, .editor-chapter-tools, .editor-body-title, .editor-code > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.editor-toolbar {
+  position: sticky;
+  top: var(--editor-offset, 0px);
+  z-index: 4;
+  padding: 14px 0 18px;
+  margin-top: -14px;
+  background: #f6f8fc;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.editor-toolbar > div:first-child { margin-left: -8px; }
+.editor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(268px, 29%, 340px);
+  align-items: start;
+  gap: 20px;
+}
+.editor-card {
+  padding: 20px;
+  border: 1px solid #e1e6ef;
+  background-color: white;
+  border-radius: 12px;
+  box-shadow: 0 2px 4px #15264a04;
+}
+.editor-lead .ant-input, .editor-chapter .ant-input {
+  padding: 4px;
+  font-size: 15px;
+  line-height: 1.85;
+  color: #26354e;
+}
+.editor-lead input.ant-input {
+  padding-block: 0 12px;
+  border-bottom: 1px solid #edf0f5;
+  border-radius: 0;
+  font-size: 23px;
+  line-height: 1.4;
+  font-weight: 650;
+  margin-bottom: 9px;
+}
+.editor-lead textarea.ant-input { color: #60708a; }
+.editor-chapter input.ant-input { font-size: 18px; font-weight: 600; }
+.post-editor .ant-input.ant-input-status-error { box-shadow: 0 0 0 1px #dc4545; }
+.editor-body { display: grid; gap: 14px; min-width: 0; }
+.editor-body-title { margin-top: 4px; flex-wrap: wrap; gap: 4px 14px; }
+.editor-chapter { padding-block: 16px; min-width: 0; }
+.editor-chapter-tools { margin-bottom: 5px; color: #75819a; }
+.editor-chapter-tools .ant-btn:not(:disabled), .editor-chapter > .ant-btn { color: inherit; }
+.editor-chapter-tools span:first-child:not(.ant-btn-icon) {
+  font-weight: 600;
+  color: #316af4;
+  margin-right: auto;
+  padding: 2px 5px;
+  font-size: 13px;
+}
+.editor-chapter > .ant-btn { color: #536788; margin: 12px 0 0 -8px; }
+.editor-code {
+  background: #10192b;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 8px;
+}
+.editor-code > div {
+  padding-left: 4px;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: #b8c8ea;
+}
+.editor-code .ant-btn, .editor-code .ant-input { color: #edf5ff; }
+.editor-code .ant-input {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.65;
+  tab-size: 2;
+}
+.editor-settings {
+  display: grid;
+  gap: 18px;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-width: 0;
+}
+.editor-settings > div { display: grid; gap: 7px; min-width: 0; }
+.editor-settings label, .editor-settings #cover > span { font-weight: 500; }
+.editor-settings .ant-select { width: 100%; }
+.editor-settings .ant-input-prefix { color: #75819a; }
+.post-preview {
+  margin: 0 auto;
+  max-width: 740px;
+  color: #182642;
+  overflow-wrap: anywhere;
+}
+.post-preview > div { color: #60708a; }
+.post-preview h1 { font-size: clamp(24px, 4vw, 34px); line-height: 1.4; margin-block: 4px 14px; }
+.post-preview img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px; margin-top: 22px; }
+.post-preview h2 { margin-top: 32px; font-size: 22px; }
+.post-preview p { font-size: 17px; line-height: 2; }
+.post-preview pre { overflow-x: auto; color: #edf5ff; padding: 16px; background: #10192b; border-radius: 8px; }
+@container editor (max-width: 760px) {
+  .editor-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .editor-settings { grid-row: auto; grid-column: 1; }
+  .editor-card { padding: 15px; }
+  .editor-toolbar { margin-top: -10px; padding: 10px 0 12px; }
+  .editor-toolbar > div { gap: 6px; }
+  .editor-toolbar .ant-btn { padding-inline: 9px; }
+}
+@container editor (max-width: 340px) {
+  .editor-toolbar .ant-btn-icon { display: none; }
+  .editor-toolbar .ant-btn-icon-only .ant-btn-icon { display: inline-flex; }
+  .editor-toolbar .ant-btn { padding-inline: 7px; }
+}

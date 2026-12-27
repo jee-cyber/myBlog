@@ -12,9 +12,9 @@ const opened = ref(false)
 const query = ref('')
 const index = ref(0)
 const entries = [
-  ...articles.map(p => ({ title: p.title, path: articlePath(p.slug), image: p.slug, kind: '文章',
+  ...articles.map(p => ({ title: p.title, path: articlePath(p.slug), image: p.cover, kind: '文章',
     text: [p.category, p.keywords, p.summary, ...p.chapters.flatMap(c => [c.heading, ...c.paragraphs, c.code?.text])].join(' ') })),
-  ...projects.map(p => ({ title: p.name, path: '/projects/#' + p.id, image: p.id, kind: '项目',
+  ...projects.map(p => ({ title: p.name, path: '/projects/#' + p.id, image: p.cover, kind: '项目',
     text: [p.stack, p.intro, p.detail].join(' ') })),
 ]
 const results = computed(() => {

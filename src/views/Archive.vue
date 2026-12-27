@@ -3,12 +3,13 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useBookmarks } from '@/stores/bookmarks'
 import { Bookmark } from 'lucide-vue-next'
-import { articles } from '@/content'
+import { articles, categories } from '@/content'
 import ArticleGrid from '@/components/ArticleGrid.vue'
 
 const route = useRoute()
 const bookmarks = useBookmarks()
-const filters = ['全部', ...new Set(articles.map(post => post.category)), '已收藏']
+const topics = new Set(articles.map(post => post.category))
+const filters = ['全部', ...categories.filter(topic => topics.has(topic)), '已收藏']
 const category = computed(() => filters.find(c => c === route.query.topic) ?? '全部')
 const posts = computed(() => {
   if (category.value === '已收藏') return articles.filter(p => bookmarks.slugs.includes(p.slug))
@@ -25,7 +26,8 @@ const posts = computed(() => {
         <Bookmark v-if="filter === '已收藏'" :size="16" />{{ filter }}
       </RouterLink>
     </nav>
-    <p v-if="!posts.length">还没有收藏的文章。打开文章，点击标题上方的「收藏」即可保存在这台设备上。</p>
+    <p v-if="!articles.length">暂时没有已发布的文章。</p>
+    <p v-else-if="!posts.length">还没有收藏的文章。打开文章，点击标题上方的「收藏」即可保存在这台设备上。</p>
     <ArticleGrid v-else :key="category" class="arrive" :posts="posts" />
   </div>
 </template>

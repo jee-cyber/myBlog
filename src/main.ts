@@ -1,11 +1,13 @@
 import { createApp, createSSRApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
+import { profile } from './config/profile'
 import { makeRouter, pageMeta } from './router'
 import 'virtual:uno.css'
 import '@fontsource/jersey-10/latin-400.css'
 import '@/assets/styles/global.css'
 
+document.querySelector('link[rel=alternate]')?.setAttribute('title', profile.blog)
 const router = makeRouter()
 router.afterEach(route => {
   const { title, description, url, image } = pageMeta(route)

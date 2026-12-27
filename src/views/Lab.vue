@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { ArrowUpRight, Camera, Workflow } from 'lucide-vue-next'
+import { articlePath, articles } from '@/content'
 import CameraLab from '@/components/lab/CameraLab.vue'
 import WorkerLab from '@/components/lab/WorkerLab.vue'
 
@@ -27,7 +28,8 @@ const active = computed(() => route.query.demo === 'agent' ? 1 : 0)
     <div :key="active" class="bench">
       <component :is="demos[active].view" />
     </div>
-    <RouterLink class="lab-article" :to="'/articles/' + demos[active].article + '/'">
+    <RouterLink v-if="articles.some(a => a.slug === demos[active].article)"
+      class="lab-article" :to="articlePath(demos[active].article)">
       阅读原理 · {{ demos[active].topic }} <ArrowUpRight :size="17" />
     </RouterLink>
   </div>

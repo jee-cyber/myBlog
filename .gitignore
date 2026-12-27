@@ -6,3 +6,6 @@ dist
 
 .taste-skill/
 .ssg/
+
+.blog-private/
+backend/target/

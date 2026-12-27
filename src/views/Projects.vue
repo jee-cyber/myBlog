@@ -1,20 +1,23 @@
 <script setup lang="ts">
 import { ArrowRight } from 'lucide-vue-next'
 import { articlePath, projects, artwork, articles } from '@/content'
+
+const articleTitles = new Map(articles.map(a => [a.slug, a.title]))
 </script>
 
 <template>
   <div class="wrap page">
     <h1 class="page-title">项目</h1>
+    <p v-if="!projects.length">暂时没有公开项目。</p>
     <article v-for="item in projects" :id="item.id" :key="item.id">
-      <img :src="artwork(item.id)" alt="" width="834" height="469" loading="lazy" />
+      <img :src="artwork(item.cover)" alt="" width="834" height="469" loading="lazy" />
       <div>
         <h2>{{ item.name }}</h2>
         <p class="stack">{{ item.stack }}</p>
         <p>{{ item.intro }}</p>
         <p>{{ item.detail }}</p>
-        <RouterLink :to="articlePath(item.article)" class="more">
-          {{ articles.find(a => a.slug === item.article)?.title }}<ArrowRight />
+        <RouterLink v-if="articleTitles.has(item.article)" :to="articlePath(item.article)" class="more">
+          {{ articleTitles.get(item.article) }}<ArrowRight />
         </RouterLink>
       </div>
     </article>

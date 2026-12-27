@@ -11,7 +11,7 @@ highlighter.registerLanguage('typescript', typescript)
 const props = defineProps<{ slug: string }>()
 const index = articles.findIndex(p => p.slug === props.slug)
 const post = articles[index]
-const snippets = post.chapters.map(({ code }) => code
+const snippets = post.chapters.map(({ code }) => code && highlighter.getLanguage(code.lang)
   ? highlighter.highlight(code.text, { language: code.lang }).value
   : '')
 const bookmarks = useBookmarks()
@@ -65,14 +65,14 @@ async function copyCode(code: string) {
         <time :datetime="post.date">{{ post.date }}</time>
         <span>{{ minutes(post) }} 分钟阅读</span>
       </div>
-      <img class="art" :src="artwork(post.slug)" alt="" width="834" height="469" />
+      <img class="art" :src="artwork(post.cover)" alt="" width="834" height="469" />
       <details class="mobile-toc">
         <summary><List :size="19" />文章目录</summary>
         <RouterLink v-for="(part, i) in post.chapters" :key="i" :to="{ hash: '#part-' + i }">{{ part.heading }}</RouterLink>
       </details>
       <section v-for="(part, i) in post.chapters" :key="i">
         <h2 :id="'part-' + i">{{ part.heading }}</h2>
-        <p v-for="line in part.paragraphs" :key="line">{{ line }}</p>
+        <p v-for="(line, j) in part.paragraphs" :key="j">{{ line }}</p>
         <div v-if="part.code" class="snippet">
           <div class="tools">
             <span>{{ part.code.lang }}</span>
@@ -81,12 +81,12 @@ async function copyCode(code: string) {
               <template v-else><Copy />{{ failed ? '请手动复制' : '复制代码' }}</template>
             </button>
           </div>
-          <pre tabindex="0"><code v-html="snippets[i]"></code></pre>
+          <pre tabindex="0"><code v-if="snippets[i]" v-html="snippets[i]"></code><code v-else>{{ part.code.text }}</code></pre>
         </div>
       </section>
       <RouterLink v-if="['agent','camera'].includes(slug)" class="btn primary"
         :to="{ path: '/lab/', query: { demo: slug } }"><FlaskConical />去实验室试一试</RouterLink>
-      <RouterLink class="next" :to="articlePath(next.slug)">
+      <RouterLink v-if="articles.length > 1" class="next" :to="articlePath(next.slug)">
         <span>下一篇 <ArrowRight :size="18" /></span>
         <strong>{{ next.title }}</strong>
       </RouterLink>

@@ -16,7 +16,7 @@ const logo = import.meta.env.BASE_URL + 'favicon.svg'
   <header class="topbar">
     <div class="wrap bar-inner">
       <RouterLink to="/" class="brand" @click="menu = false">
-        <img :src="logo" width="35" height="35" alt="" />{{ profile.blog }}
+        <img :src="logo" width="35" height="35" alt="" /><span>{{ profile.blog }}</span>
       </RouterLink>
       <nav id="navigation" :class="{ opened: menu }" aria-label="主导航">
         <RouterLink v-for="item in navItems" :key="item.href" :to="item.href"
@@ -40,9 +40,10 @@ const logo = import.meta.env.BASE_URL + 'favicon.svg'
 
 <style scoped>
 .topbar { position: sticky; top: 0; z-index: 20; background: var(--bg); }
-.bar-inner { height: var(--bar); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
-.brand { display: inline-flex; justify-self: start; align-items: center; gap: 12px; font: 34px/1 var(--pixel); white-space: nowrap; }
-.brand img { transition: transform .32s var(--ease); }
+.bar-inner { height: var(--bar); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: 12px; align-items: center; }
+.brand { display: inline-flex; min-width: 0; max-width: 100%; justify-self: start; align-items: center; gap: 12px; font: 34px/1 var(--pixel); white-space: nowrap; }
+.brand span { overflow: hidden; text-overflow: ellipsis; }
+.brand img { flex-shrink: 0; transition: transform .32s var(--ease); }
 .brand:hover img { transform: translateY(-4px) rotate(-10deg); }
 [data-theme="light"] .brand img { filter: brightness(.6); }
 nav, .actions, .search { display: flex; align-items: center; }

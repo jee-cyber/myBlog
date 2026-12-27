@@ -3,6 +3,7 @@ import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { createPinia } from 'pinia'
 import App from './App.vue'
+import { profile } from './config/profile'
 import { makeRouter, pageMeta } from './router'
 import { feed, sitemap, xml } from './feeds'
 
@@ -22,6 +23,7 @@ export async function render() {
     const html = template.replace(/<title>.*?<\/title>/, () =>
       `<title>${xml(meta.title)}</title>\n    <link rel="canonical" href="${xml(meta.url)}">\n    ${tags}`)
       .replace(/<meta name="description"[^>]*>/, () => `<meta name="description" content="${xml(meta.description)}">`)
+      .replace(/(<link rel="alternate"[^>]* title=")[^"]*"/, (_, prefix) => prefix + xml(profile.blog) + '"')
       .replace('<div id="app"></div>', () => `<div id="app">${body}</div>`)
     if (path === '/404.html') await writeFile('dist/404.html', html)
     else {

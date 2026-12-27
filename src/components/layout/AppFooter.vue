@@ -11,7 +11,7 @@ function top() {
 <template>
   <footer>
     <div class="wrap foot">
-      <span>© 2026 Jee <span class="dot">·</span> <a :href="profile.source" target="_blank" rel="noopener noreferrer">Neural Forge</a></span>
+      <span>© 2026 {{ profile.name }} <span class="dot">·</span> <a :href="profile.source" target="_blank" rel="noopener noreferrer">Neural Forge</a></span>
       <div>
         <button class="icon-btn" aria-label="打开命令终端" title="终端" @click="$emit('terminal')"><SquareTerminal /></button>
         <a class="icon-btn" :href="profile.github" target="_blank" rel="noopener noreferrer" aria-label="GitHub 主页"><Github /></a>

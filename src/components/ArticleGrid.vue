@@ -8,7 +8,7 @@ defineProps<{ posts: typeof articles }>()
 <template>
   <div class="grid-list">
     <RouterLink v-for="p in posts" :key="p.slug" class="preview" :to="articlePath(p.slug)">
-      <div class="cover"><img :src="artwork(p.slug)" alt="" width="834" height="469" loading="lazy" /></div>
+      <div class="cover"><img :src="artwork(p.cover)" alt="" width="834" height="469" loading="lazy" /></div>
       <div class="meta">
         <span>{{ p.category }}</span><Clock3 :size="14" />{{ minutes(p) }} 分钟
       </div>

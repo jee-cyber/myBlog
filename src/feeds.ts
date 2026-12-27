@@ -14,14 +14,14 @@ ${urls.map(url => `<url><loc>${xml(url)}</loc></url>`).join('\n')}
 
 export function feed() {
   const items = articles.map(p => {
-    const url = new URL(articlePath(p.slug).slice(1), profile.site).href
+    const url = xml(new URL(articlePath(p.slug).slice(1), profile.site).href)
     return `<item><title>${xml(p.title)}</title><link>${url}</link><guid>${url}</guid>
   <pubDate>${new Date(p.date).toUTCString()}</pubDate>
   <description>${xml(p.summary)}</description></item>`
   })
   return `${header}
 <rss version="2.0"><channel><title>${xml(profile.blog)}</title>
-<link>${profile.site}</link><description>${xml(profile.description)}</description><language>zh-CN</language>
+<link>${xml(profile.site)}</link><description>${xml(profile.description)}</description><language>zh-CN</language>
 ${items.join('\n')}
 </channel></rss>`
 }

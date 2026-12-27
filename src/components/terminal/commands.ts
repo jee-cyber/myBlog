@@ -8,11 +8,12 @@ const demos: Record<string, string> = {
   'helm list': 'NAME           NAMESPACE   STATUS\nneural-forge   default     deployed',
 }
 
-export const welcome = 'Neural Forge  /  Jee@local\n输入 help 查看命令，试试 blog 或 kubectl get pods。'
+export const welcome = `Neural Forge  /  ${profile.name}@local\n输入 help 查看命令，试试 blog 或 kubectl get pods。`
 export function run(input: string, visit: (path: string) => void): string {
   const [cmd, arg] = input.toLowerCase().split(/\s+/)
   if (Object.prototype.hasOwnProperty.call(demos, input)) return '本地模拟输出\n' + demos[input]
   const say = (url: string) => { visit(url); return '→ ' + url }
+  if (!articles.length && (cmd === 'blog' || cmd === 'read')) return '暂时没有已发布的文章。'
   switch (cmd) {
     case 'help':
       return [

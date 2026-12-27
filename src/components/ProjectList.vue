@@ -11,7 +11,7 @@ const active = ref(selected[0])
     <div class="project-links">
       <RouterLink v-for="project in selected" :key="project.id" :to="'/projects/#' + project.id"
         :class="{ active: active.id === project.id }" @focus="active = project" @mouseenter="active = project">
-        <img :src="artwork(project.id)" alt="" width="834" height="469" loading="lazy" />
+        <img :src="artwork(project.cover)" alt="" width="834" height="469" loading="lazy" />
         <span>{{ project.name }} <ArrowUpRight /></span>
         <small>{{ project.stack }}</small>
       </RouterLink>
@@ -19,7 +19,7 @@ const active = ref(selected[0])
     <div class="project-image">
       <div class="images">
         <img v-for="project in selected" :key="project.id" :class="{ visible: active.id === project.id }"
-          :src="artwork(project.id)" width="834" height="469" loading="lazy" alt="" />
+          :src="artwork(project.cover)" width="834" height="469" loading="lazy" alt="" />
       </div>
       <p :key="active.id" class="arrive">{{ active.intro }}</p>
     </div>

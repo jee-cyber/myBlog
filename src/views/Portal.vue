@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { ArrowRight, BookOpen, SquareTerminal } from 'lucide-vue-next'
 import { profile } from '@/config/profile'
-import { articles } from '@/content'
+import { articles, projects } from '@/content'
 import Workstation from '@/components/effects/Workstation.vue'
 import PixelIcon from '@/components/PixelIcon.vue'
 import ArticleGrid from '@/components/ArticleGrid.vue'
@@ -31,14 +31,14 @@ useEntrance(sections)
       </div>
     </section>
     <div ref="sections" class="wrap">
-      <section class="posts">
+      <section v-if="articles.length" class="posts">
         <div class="section-title">
           <h2><PixelIcon kind="post" />精选文章</h2>
           <RouterLink class="more" to="/articles/">全部文章 <ArrowRight /></RouterLink>
         </div>
         <ArticleGrid :posts="articles.slice(0, 3)" />
       </section>
-      <section class="work">
+      <section v-if="projects.length" class="work">
         <div class="section-title">
           <h2><PixelIcon kind="folder" />项目精选</h2>
           <RouterLink class="more" to="/projects/">全部项目 <ArrowRight /></RouterLink>
@@ -52,8 +52,8 @@ useEntrance(sections)
 <style scoped>
 .intro { position: relative; max-width: 1850px; margin-inline: auto; }
 .foreground { position: relative; display: flex; align-items: center; min-height: clamp(428px, 36.2vw, 668px); pointer-events: none; }
-.intro-text { pointer-events: auto; padding-block: 42px; }
-h1 { font: 400 clamp(76px, 7.25vw, 116px)/.96 var(--pixel); white-space: nowrap; margin-left: -.022em; }
+.intro-text { pointer-events: auto; max-width: 100%; padding-block: 42px; }
+h1 { font: 400 clamp(76px, 7.25vw, 116px)/.96 var(--pixel); overflow-wrap: anywhere; margin-left: -.022em; }
 h1 span, h1 i { color: var(--accent); }
 h1 i { display: inline-block; width: .33em; height: .07em; background: currentColor; margin-left: .05em; animation: cursor 1.1s steps(1) infinite; }
 @keyframes cursor { 50% { opacity: .48; } }
