@@ -1,31 +1,35 @@
 import { useState } from 'react'
 import { App, Button, Checkbox, Dropdown, Empty, Input, Pagination, Segmented, Select } from 'antd'
-import { ArrowDown, ArrowUp, ArrowUpDown, Ellipsis, ExternalLink, FilePenLine, LayoutGrid, List, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Ellipsis, ExternalLink, FilePenLine, Github, LayoutGrid, List, Pencil, Plus, Search, Send, Trash2 } from 'lucide-react'
 import type { Article } from '../src/content/types'
 import { articleUrl, categoryClass, imageUrl, linkWarning, saveArticle, unlink, useStore } from './store'
 import { PixelArt } from './PixelArt'
 import Editor from './Editor'
+import { prepareArticle } from './prepareArticle'
+import { PublishPanel, usePublish } from './Publishing'
 
 export function EditArticle({ id }: { id?: string }) {
   const { data, upload, saving, update, setDirty } = useStore()
   const { message, modal } = App.useApp()
+  const publication = usePublish()
   const published = data.articles.find(a => a.slug === id)
   const found = published ?? data.drafts.find(a => a.slug === id)
   function close() {
     setDirty(false)
     location.replace('#articles')
   }
-  async function save(article: Article, draft: boolean) {
+  async function save(article: Article, draft: boolean, github: boolean) {
     if (!id && [...data.articles, ...data.drafts].some(a => a.slug === article.slug)) {
       message.error('文章路径已被使用，请换一个路径。')
       return
     }
     if (published && draft && !await modal.confirm({
       title: '将已发布的文章转为草稿？',
-      content: '文章将从博客移除，只保留本地草稿。' + linkWarning(data, [article.slug]),
+      content: '文章将转为本地草稿。下次发布到 GitHub 后才会从线上移除。' + linkWarning(data, [article.slug]),
       okText: '转为草稿',
     })) return
-    await update(saveArticle(data, article, draft), draft ? '已保存到本地草稿' : '已保存到博客项目')
+    const saved = await update(saveArticle(data, article, draft), draft ? '已保存到本地草稿' : '已保存到本地博客')
+    if (github && !draft) void publication.publish(saved.revision)
     close()
   }
 
@@ -43,7 +47,8 @@ export function EditArticle({ id }: { id?: string }) {
 type Status = 'all' | 'published' | 'draft'
 export default function Articles() {
   const { data, update, saving } = useStore()
-  const { modal } = App.useApp()
+  const { modal, message } = App.useApp()
+  const publication = usePublish()
   const { articles, drafts, categories } = data
   const [status, setStatus] = useState<Status>('all')
   const [category, setCategory] = useState('')
@@ -83,10 +88,24 @@ export default function Articles() {
   function unpublish(a: Article) {
     modal.confirm({
       title: '将「' + a.title + '」转为草稿？',
-      content: '文章将从博客移除，只保留本地草稿。' + linkWarning(data, [a.slug]),
+      content: '文章将转为本地草稿。下次发布到 GitHub 后才会从线上移除。' + linkWarning(data, [a.slug]),
       okText: '转为草稿',
       onOk: () => update(saveArticle(data, a, true), '已转为本地草稿'),
     })
+  }
+  async function publishDraft(a: Article, github: boolean) {
+    if (saving || (github && publication.disabled)) return
+    const post = prepareArticle(a, false)
+    if ('reason' in post) {
+      message.warning(post.reason + '，请编辑文章后再发布。')
+      return
+    }
+    const saved = await update(saveArticle(data, post, false), '已保存到本地博客')
+    select(current => current.filter(slug => slug !== a.slug))
+    if (github) {
+      void publication.publish(saved.revision)
+      window.scrollTo(0, 0)
+    }
   }
   function check(a: Article) {
     return <Checkbox aria-label={'选择 ' + a.title} checked={selected.includes(a.slug)}
@@ -99,7 +118,13 @@ export default function Articles() {
       <Button aria-label={'编辑 ' + a.title} type="text" icon={<Pencil size={16}/>} href={edit} title="编辑文章"/>
       <Dropdown trigger={['click']} placement="bottomRight" menu={{
         items: [
-          ...draft ? [] : [
+          ...draft ? [
+            { key: 'local', label: '发布到本地', icon: <Send size={15}/>, disabled: saving,
+              onClick: () => void publishDraft(a, false).catch(() => {}) },
+            { key: 'github', label: <span className="publish-menu">发布到 GitHub<small>公开此稿并同步整站</small></span>,
+              icon: <Github size={15}/>, disabled: saving || publication.disabled,
+              onClick: () => void publishDraft(a, true).catch(() => {}) },
+          ] : [
             { key: 'view', label: <a href={articleUrl(a.slug)} target="_blank" rel="noreferrer">查看文章</a>, icon: <ExternalLink size={15}/> },
             { key: 'draft', label: '转为草稿', icon: <FilePenLine size={15}/>, onClick: () => unpublish(a) },
           ],
@@ -111,7 +136,7 @@ export default function Articles() {
     </div>
   }
   function state(a: Article) {
-    return drafts.includes(a) ? <span className="status draft">草稿</span> : <span className="status">已发布</span>
+    return drafts.includes(a) ? <span className="status draft">草稿</span> : <span className="status" title="已在本地博客公开，线上版本请查看发布状态">已发布</span>
   }
   const sort = <button className="date-sort" onClick={() => setOrder(order === 0 ? -1 : order === -1 ? 1 : 0)}>
     发布日期{order === 0 ? <ArrowUpDown size={13}/> : order > 0 ? <ArrowUp size={13}/> : <ArrowDown size={13}/>}
@@ -127,6 +152,7 @@ export default function Articles() {
       <h1>文章管理</h1>
       <Button type="primary" href="#articles/new" icon={<Plus size={18}/>}>新建文章</Button>
     </div>
+    <PublishPanel/>
     <div className="metrics">
       {metrics.map(m => <button className="panel metric" key={m.title} onClick={m.action}>
         <span>{m.title}<strong>{m.value}</strong></span><PixelArt kind={m.icon}/>

@@ -125,7 +125,7 @@ export function Projects() {
 
 export function Featured() {
   const { data, update, saving } = useStore()
-  function list<T extends Article | Project>(items: T[], limit: number, save: (next: T[]) => Promise<void>) {
+  function list<T extends Article | Project>(items: T[], limit: number, save: (next: T[]) => Promise<unknown>) {
     function move(index: number, delta: number) {
       const next = [...items]
       next.splice(index + delta, 0, ...next.splice(index, 1))

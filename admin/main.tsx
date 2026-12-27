@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { base, imageUrl, request, StoreContext, uploadImage, type Snapshot, type Store } from './store'
 import Articles, { EditArticle } from './Articles'
+import { PublishProvider, PublishIndicator } from './Publishing'
 import { Categories, Featured, Media, Projects, SettingsPage } from './Management'
 import '@fontsource/jersey-10/latin-400.css'
 import './styles.css'
@@ -68,6 +69,7 @@ function Admin() {
       })
       setData(next)
       message.success(success)
+      return next
     } catch (e) {
       message.error((e as Error).message, 6)
       throw e
@@ -96,8 +98,8 @@ function Admin() {
       title: '本地管理与发布', okText: '知道了', width: 500,
       content: <>
         <p>保存修改会写入本地项目。点击「访问博客」可预览公开内容。</p>
-        <p>草稿只保存在本机 SQLite 数据库，不会参与构建。上传的图片属于公开资源。</p>
-        <p>发布到线上前，请运行 pnpm build 检查构建。确认后将公开内容和图片提交并推送到 main，由 GitHub Pages 部署。</p>
+        <p>整站发布包含所有已保存的公开文章、项目、设置和图片，不含草稿正文。请留意上传的图片和 Markdown 原文中的隐私信息。</p>
+        <p>点击「发布到 GitHub」，会自动构建博客并推送到 jee-cyber/myBlog 的 main 分支。文章管理页可查看部署、线上核对和自动重试结果。</p>
       </>,
     })
   }
@@ -115,6 +117,7 @@ function Admin() {
     <div className="workstation" style={{ backgroundImage: 'url(' + imageUrl('night') + ')' }}/>
   </div>
   return <StoreContext.Provider value={{ data, update, saving, upload, deleteCover, setDirty }}>
+    <PublishProvider>
     <div className={'admin' + (collapsed ? ' collapsed' : '')}>
       <aside className="sidebar">{sidebar}</aside>
       <Drawer open={open} onClose={() => show(false)} placement="left" closable={false} size={228}
@@ -125,6 +128,7 @@ function Admin() {
           <Button type="text" icon={<Menu size={20}/>} aria-label="打开导航" className="menu" onClick={() => show(true)}/>
           <div className="crumbs">{active.section}<ChevronRight size={14}/><span>{title}</span></div>
           <div className="top-actions">
+            {(editing || active.key !== 'articles') && <PublishIndicator/>}
             <a href={base} target="_blank" rel="noreferrer">访问博客<ArrowUpRight size={16}/></a>
             <Button type="text" aria-label="使用帮助" title="使用帮助" icon={<CircleHelp size={18}/>} onClick={help}/>
             <Dropdown trigger={['click']} menu={{ items: [
@@ -141,6 +145,7 @@ function Admin() {
         </main>
       </div>
     </div>
+    </PublishProvider>
   </StoreContext.Provider>
 }
 

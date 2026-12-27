@@ -4,6 +4,7 @@ import { request, type IncomingMessage } from 'node:http'
 import { resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import type { Plugin } from 'vite'
+import { createPublisher } from './publish'
 
 function allowed(req: IncomingMessage, https: boolean) {
   const { host = '', origin } = req.headers
@@ -46,12 +47,23 @@ export default function admin(): Plugin {
         res.setHeader('X-Frame-Options', 'DENY')
         next()
       })
+      const publish = createPublisher(root, async () => {
+        const response = await fetch('http://127.0.0.1:' + port + '/', {
+          headers: { 'X-Admin-Token': token }, redirect: 'error', signal: AbortSignal.timeout(15_000),
+        })
+        if (!response.ok) throw new Error('无法读取本地版本')
+        return response.json()
+      })
       server.middlewares.use(base + 'admin/api', (req, res) => {
         res.setHeader('Content-Type', 'application/json; charset=utf-8')
         res.setHeader('Cache-Control', 'no-store')
         if (!allowed(req, !!server.config.server.https)) {
           res.statusCode = 403
           res.end(JSON.stringify({ error: '请使用本机 localhost 或 127.0.0.1 打开管理后台' }))
+          return
+        }
+        if (req.url === '/publish') {
+          void publish(req, res)
           return
         }
         const upstream = request({

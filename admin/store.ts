@@ -10,7 +10,7 @@ export interface Snapshot extends Blog {
 export interface Store {
   data: Snapshot
   saving: boolean
-  update: (patch: Partial<Blog & { drafts: Article[] }>, success?: string) => Promise<void>
+  update: (patch: Partial<Blog & { drafts: Article[] }>, success?: string) => Promise<Snapshot>
   upload: (file: File) => Promise<string>
   deleteCover: (name: string) => Promise<void>
   setDirty: (value: boolean) => void

@@ -3,6 +3,8 @@ import { App, Button, Drawer, Dropdown, Input, Popconfirm, Select, Segmented } f
 import { ArrowDown, ArrowLeft, ArrowUp, CodeXml, Download, FileUp, Eye, Plus, Save, Send, Trash2 } from 'lucide-react'
 import type { Article, Chapter } from '../src/content/types'
 import CoverPicker from './CoverPicker'
+import { prepareArticle } from './prepareArticle'
+import { PublishButton } from './Publishing'
 import { imageUrl } from './store'
 import { parseDocument, renderMarkdown, toMarkdown } from '../src/content/markdown'
 import type { ExportFormat } from './exportArticle'
@@ -22,7 +24,7 @@ interface EditorProps {
   categories: string[]
   covers: string[]
   upload: (file: File) => Promise<string>
-  onSave: (article: Article, draft: boolean) => Promise<void>
+  onSave: (article: Article, draft: boolean, github: boolean) => Promise<void>
   onClose: () => void
   onDirtyChange?: (dirty: boolean) => void
   saving: boolean
@@ -172,41 +174,11 @@ export default function Editor({
     message.warning(reason)
   }
 
-  function save(draft: boolean) {
-    const next: Article = {
-      ...post,
-      title: post.title.trim(),
-      summary: post.summary.trim(),
-      slug: post.slug.trim(),
-      keywords: post.keywords.trim(),
-      chapters: post.chapters.map(c => ({
-        heading: c.heading.trim(),
-        paragraphs: c.paragraphs.map(p => p.trim()).filter(Boolean),
-        ...(c.code?.text.trim() ? { code: c.code } : {}),
-      })),
-    }
-    if (post.markdown !== undefined) {
-      const parsed = parseDocument(post.markdown)
-      if (!draft && parsed.invalidFlow) return reject('markdown-source','流程图数据不完整，请检查画板')
-      if (!draft && !parsed.chapters.length) return reject('markdown-source','请填写 Markdown 正文')
-      next.chapters = parsed.chapters
-    }
-    if (!next.title) return reject('article-title', '请填写文章标题')
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(next.slug)) {
-      return reject('slug', '请填写文章路径，可用小写字母、数字和连字符，例如 hello-world')
-    }
-    if (!next.category) return reject('category', '请选择分类')
-    if (!next.date) return reject('date', '请选择发布日期')
-    if (!next.cover) return reject('cover', '请选择文章封面')
-    if (!draft) {
-      if (!next.summary) return reject('summary', '发布前请填写文章摘要')
-      for (const [i, chapter] of next.chapters.entries()) {
-        if (!chapter.heading) return reject('heading-' + i, '请填写第 ' + (i + 1) + ' 章的标题')
-        if (!chapter.paragraphs.length) return reject(post.markdown !== undefined ? 'markdown-source' : 'body-' + i, '请填写第 ' + (i + 1) + ' 章的正文')
-      }
-    }
+  function save(draft: boolean, github = false) {
+    const next = prepareArticle(post, draft)
+    if ('reason' in next) return reject(next.field, next.reason)
     // The parent displays API errors. Retain the working copy if a save fails.
-    void onSave(next, draft).catch(() => {})
+    void onSave(next, draft, github).catch(() => {})
   }
 
   async function uploadCover(file: File) {
@@ -223,17 +195,19 @@ export default function Editor({
           <h1>{status === 'new' ? '新建文章' : '编辑文章'}</h1>
           {dirty && <small>未保存</small>}
         </div>
-        <div>
+        <div className="editor-actions">
           <Dropdown trigger={['click']} menu={{items: formats, onClick:({key})=>download(key as ExportFormat)}}>
             <Button icon={<Download size={16}/>} loading={exporting}>导出</Button>
           </Dropdown>
           <Button icon={<Eye size={16} />} onClick={() => setPreview(true)}>预览</Button>
           <Button onClick={() => save(true)} disabled={busy}>{published ? '转为草稿' : '保存草稿'}</Button>
-          <Button type="primary" icon={published ? <Save size={16} /> : <Send size={16} />}
-            onClick={() => save(false)} loading={saving} disabled={uploading}>
-            {published ? '保存修改' : '发布文章'}
+          <Button icon={published ? <Save size={16} /> : <Send size={16} />}
+            title="仅保存到本地博客" onClick={() => save(false)} disabled={busy}>
+            {published ? '保存修改' : '发布文章'}（本地）
           </Button>
+          <PublishButton disabled={busy} onClick={() => save(false, true)} />
         </div>
+        <p className="editor-release-hint">发布到 GitHub 会先保存当前文章，再将全部公开内容和图片同步到线上。其他草稿正文不公开。</p>
       </div>
       <div className="editor-grid" inert={saving}>
         <section className="editor-card editor-lead">

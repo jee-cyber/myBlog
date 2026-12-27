@@ -64,6 +64,19 @@ test('本地管理 API', async t => {
 
   const initial = await get()
   assert.deepEqual(initial.articles, [sample])
+  await t.test('发布只能由本机同源请求触发，并校验保存版本，不允许传入 Git 命令或目标', async () => {
+    const publish = url + '/publish'
+    const send = (params: object, originValue = origin) => fetch(publish, {
+      method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', origin: originValue },
+      body: JSON.stringify(params),
+    })
+    assert.equal((await fetch(publish)).status, 403)
+    assert.equal((await send({ revision: initial.revision }, 'https://example.invalid')).status, 403)
+    assert.equal((await send({ revision: initial.revision, branch: 'other' })).status, 400)
+    assert.equal((await send({ revision: 'old' })).status, 409)
+    const status = await fetch(publish, { headers }).then(r => r.json())
+    assert.equal(status.state, 'idle')
+  })
   await t.test('拒绝无效数据，保留原文件', async () => {
     for (const mutation of [
       { drafts: [sample] },
