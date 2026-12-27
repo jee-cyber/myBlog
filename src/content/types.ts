@@ -12,6 +12,7 @@ export interface Article {
   keywords: string
   summary: string
   chapters: Chapter[]
+  markdown?: string
   date: string
 }
 

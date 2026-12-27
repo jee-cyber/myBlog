@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useDocumentVisibility, useElementVisibility, usePreferredReducedMotion } from '@vueuse/core'
-import { Pause, Play } from 'lucide-vue-next'
+import { CloudRain, Pause, Play, Snowflake, Sparkles, Sun } from 'lucide-vue-next'
 import { artwork } from '@/content'
 import { useThemeStore } from '@/stores/theme'
+import WindowWeather from './WindowWeather.vue'
 
 const theme = useThemeStore()
 const scene = ref<HTMLElement>()
@@ -12,6 +13,25 @@ const reduce = usePreferredReducedMotion()
 const visible = useElementVisibility(scene)
 const tab = useDocumentVisibility()
 const running = computed(() => !paused.value && visible.value && tab.value === 'visible' && reduce.value !== 'reduce')
+const choices = [
+  { key: 'clear', label: '晴天', icon: Sun },
+  { key: 'rain', label: '细雨', icon: CloudRain },
+  { key: 'snow', label: '飘雪', icon: Snowflake },
+  { key: 'glow', label: '流萤', icon: Sparkles },
+] as const
+type Weather = typeof choices[number]['key']
+const weather = ref<Weather>('glow')
+const weatherKey = 'neural-forge-weather'
+onMounted(() => {
+  try {
+    const saved = localStorage.getItem(weatherKey)
+    weather.value = choices.find(item => item.key === saved)?.key ?? weather.value
+  } catch { /* Keep the scene usable when storage is unavailable. */ }
+})
+function selectWeather(value: Weather) {
+  weather.value = value
+  try { localStorage.setItem(weatherKey, value) } catch { /* Session only. */ }
+}
 const stars = [
   [3, 24], [9, 11], [19, 7], [27, 15], [33, 8], [36, 28], [34, 49],
   [23, 81], [5, 71], [11, 80], [27, 70], [30, 90], [37, 65], [1, 52],
@@ -40,8 +60,9 @@ onBeforeUnmount(() => clearTimeout(timer))
         }" />
         <svg class="meteor" viewBox="0 0 80 32"><path fill="currentColor" d="M0 28h5v4H0zM5 26h5v3H5zM10 24h5v3h-5zM15 22h5v3h-5zM20 20h5v2h-5zM25 18h5v2h-5zM30 16h5v2h-5zM35 14h5v1h-5zM40 12h5v1h-5zM45 10h5v1h-5zM50 8h5v1h-5zM55 6h4v1h-4zM60 4h4v1h-4zM65 2h3v1h-3z"/></svg>
       </div>
+      <WindowWeather v-if="weather !== 'clear'" :weather="weather" :running="running" :day="theme.theme === 'light'" />
       <button class="celestial" :aria-label="theme.theme === 'dark' ? '点击月亮迎接日出' : '点击太阳进入夜晚'" @click="theme.toggleTheme" />
-      <div v-if="theme.theme === 'light'" class="petals" aria-hidden="true">
+      <div v-if="theme.theme === 'light' && (weather === 'clear' || weather === 'glow')" class="petals" aria-hidden="true">
         <i v-for="n in 9" :key="n" :style="{ left: 59 + n * 4 + '%', animationDelay: n * -1.6 + 's' }" />
       </div>
       <i class="beacon" aria-hidden="true" />
@@ -53,9 +74,18 @@ onBeforeUnmount(() => clearTimeout(timer))
       </button>
       <button class="monitor" aria-label="从显示器打开终端" title="打开终端" @click="$emit('terminal')" />
     </div>
-    <button class="motion" :aria-label="paused ? '播放场景动画' : '暂停场景动画'" :title="paused ? '播放场景动画' : '暂停场景动画'" @click="paused = !paused">
-      <Play v-if="paused" /><Pause v-else />
-    </button>
+    <div class="scene-controls">
+      <div role="group" aria-label="窗外天气" class="weather">
+        <button v-for="item in choices" :key="item.key" :aria-pressed="weather === item.key"
+          :title="item.label" :aria-label="item.label" @click="selectWeather(item.key)">
+          <component :is="item.icon" aria-hidden="true" />
+          <span>{{ item.label }}</span>
+        </button>
+      </div>
+      <button class="motion" :aria-label="paused ? '播放场景动画' : '暂停场景动画'" :title="paused ? '播放场景动画' : '暂停场景动画'" @click="paused = !paused">
+        <Play v-if="paused" /><Pause v-else />
+      </button>
+    </div>
   </div>
 </template>
 
@@ -80,7 +110,14 @@ onBeforeUnmount(() => clearTimeout(timer))
 .cat svg { position: absolute; left: 20%; top: -10%; width: 39%; animation: love 1.3s var(--ease) both; }
 .cat svg:nth-child(2) { left: 60%; width: 27%; animation-delay: .15s; }
 .cat svg:nth-child(3) { left: 0; width: 22%; animation-delay: .3s; }
-.motion { position: absolute; bottom: 20px; right: max(var(--gutter), (100% - var(--width)) / 2); padding: 10px; border-radius: 50%; background: #05132ec9; color: #e4f1ff; }
+.scene-controls { position: absolute; bottom: 20px; right: max(var(--gutter), (100% - var(--width)) / 2); display: flex; align-items: center; gap: 9px; }
+.weather, .motion { display: flex; align-items: center; background: #05132ee0; color: #e4f1ff; border: 1px solid #d9edff45; border-radius: 99px; }
+.weather { padding: 3px; gap: 2px; }
+.weather button { display: inline-flex; gap: 5px; align-items: center; justify-content: center; border-radius: 99px; min-width: 36px; height: 34px; padding-inline: 10px; font-size: 13px; font-weight: 550; }
+.weather button:hover { background: #cce3ff26; color: white; }
+.weather button[aria-pressed=true] { color: #032521; background: #55f3c4; }
+.weather svg { width: 16px; height: 16px; }
+.motion { width: 42px; height: 42px; justify-content: center; }
 .motion svg { width: 15px; height: 15px; fill: currentColor; }
 .motion:hover { color: #55f3c4; transform: scale(1.09); }
 .celestial { position: absolute; left: 62.5%; top: 8%; width: 5%; height: 13%; border-radius: 50%; }
@@ -100,9 +137,19 @@ onBeforeUnmount(() => clearTimeout(timer))
 @media (prefers-reduced-motion: reduce) { .motion { display: none; } }
 @media (max-width: 1200px) { .scene { width: 96%; } }
 @media (max-width: 1100px) { .scene { right: -2%; width: 94%; } }
+@media (max-width: 1000px) {
+  .weather button { padding-inline: 7px; }
+  .weather span { display: none; }
+}
 @media (max-width: 740px) {
   .workstation { position: relative; height: 60vw; }
   .scene { width: 163%; right: 0; }
-  .motion { bottom: 12px; right: 12px; }
+  .scene-controls { bottom: 8px; right: 10px; gap: 6px; }
+}
+@media (max-width: 400px) {
+  .scene-controls { bottom: 4px; }
+  .weather { padding: 1px; }
+  .weather button { height: 32px; }
+  .motion { width: 36px; height: 36px; }
 }
 </style>

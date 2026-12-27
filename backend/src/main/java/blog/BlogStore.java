@@ -25,7 +25,7 @@ import java.util.UUID;
 import static blog.Main.JSON;
 
 final class BlogStore {
-    private static final String ARTICLE = "slug,cover,title,category,keywords,summary,chapters,date";
+    private static final String ARTICLE = "slug,cover,title,category,keywords,summary,chapters,date,markdown";
     private static final String PROJECT = "id,cover,name,stack,intro,detail,article";
     private static final String PROFILE = "name,title,blog,description,github,source,site,experience,region";
     private final Path root;
@@ -46,8 +46,14 @@ final class BlogStore {
                       slug TEXT PRIMARY KEY, cover TEXT NOT NULL, title TEXT NOT NULL,
                       category TEXT NOT NULL REFERENCES categories(name), keywords TEXT NOT NULL,
                       summary TEXT NOT NULL, chapters TEXT NOT NULL CHECK (json_valid(chapters)),
-                      date TEXT NOT NULL, UNIQUE(draft, position))
+                      date TEXT NOT NULL, markdown TEXT, UNIQUE(draft, position))
                     """);
+            // NULL means the original chapter editor. An empty Markdown draft is distinct.
+            boolean hasMarkdown;
+            try (var column = sql.executeQuery("SELECT 1 FROM pragma_table_info('articles') WHERE name = 'markdown'")) {
+                hasMarkdown = column.next();
+            }
+            if (!hasMarkdown) sql.execute("ALTER TABLE articles ADD COLUMN markdown TEXT");
             sql.execute("""
                     CREATE TABLE IF NOT EXISTS projects (
                       position INTEGER NOT NULL UNIQUE, id TEXT PRIMARY KEY, cover TEXT NOT NULL,
@@ -188,6 +194,7 @@ final class BlogStore {
                 var item = rows.addObject();
                 for (String key : keys) {
                     String value = rs.getString(key);
+                    if (key.equals("markdown") && value == null) continue;
                     if (key.equals("chapters")) item.set(key, JSON.readTree(value));
                     else item.put(key, value == null ? "" : value);
                 }
@@ -230,7 +237,7 @@ final class BlogStore {
                 insert.setInt(1, index++);
                 for (int i = 0; i < keys.length; i++) {
                     String key = keys[i];
-                    String value = key.equals("chapters") ? row.get(key).toString() : row.get(key).textValue();
+                    String value = key.equals("chapters") ? row.get(key).toString() : row.path(key).textValue();
                     insert.setString(i + 2, key.equals("article") && value.isEmpty() ? null : value);
                 }
                 insert.addBatch();

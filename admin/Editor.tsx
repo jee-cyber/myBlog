@@ -1,10 +1,20 @@
-import { useEffect, useState } from 'react'
-import { App, Button, Drawer, Input, Popconfirm, Select } from 'antd'
-import { ArrowDown, ArrowLeft, ArrowUp, CodeXml, Eye, Plus, Save, Send, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { App, Button, Drawer, Dropdown, Input, Popconfirm, Select, Segmented } from 'antd'
+import { ArrowDown, ArrowLeft, ArrowUp, CodeXml, Download, FileUp, Eye, Plus, Save, Send, Trash2 } from 'lucide-react'
 import type { Article, Chapter } from '../src/content/types'
 import CoverPicker from './CoverPicker'
 import { imageUrl } from './store'
+import { parseDocument, renderMarkdown, toMarkdown } from '../src/content/markdown'
+import type { ExportFormat } from './exportArticle'
+import MarkdownStudio from './MarkdownStudio'
+import '../src/content/markdown.css'
 import './editor.css'
+
+const formats = [
+  { key:'md',label:'Markdown (.md)' }, { key:'docx',label:'Word (.docx)' },
+  { key:'pdf',label:'PDF（打印另存）' }, { key:'html',label:'离线网页 (.html)' },
+  { key:'txt',label:'纯文本 (.txt)' },
+]
 
 interface EditorProps {
   article: Article
@@ -34,7 +44,9 @@ function Preview({ post }: { post: Article }) {
       <h1>{post.title || '未命名文章'}</h1>
       <div>{post.category} · {post.date}</div>
       {post.cover && <img src={imageUrl(post.cover)} alt="" />}
-      {post.chapters.map(({ heading, paragraphs, code }, index) => (
+      {post.markdown !== undefined
+        ? <section className="md-body" dangerouslySetInnerHTML={{__html:renderMarkdown(post.markdown)}}/>
+        : post.chapters.map(({ heading, paragraphs, code }, index) => (
         <section key={index}>
           <h2>{heading}</h2>
           {paragraphs.map((text, i) => <p key={i}>{text}</p>)}
@@ -56,7 +68,63 @@ export default function Editor({
   const [uploading, setUploading] = useState(false)
   const dirty = JSON.stringify(post) !== JSON.stringify(initial)
   const published = status === 'published'
+  const [exporting,setExporting] = useState(false)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [folded, setFolded] = useState(false)
+  const [markdownMode,setMarkdownMode] = useState(article.markdown !== undefined)
   const busy = saving || uploading
+  function switchEditor(next: string) {
+    if (next === 'Markdown') return setMarkdownMode(true)
+    if (post.markdown === undefined) return setMarkdownMode(false)
+    if (!post.markdown.trim()) {
+      update({markdown:undefined,chapters:[blankChapter()]})
+      return setMarkdownMode(false)
+    }
+    if (article.markdown === undefined && post.markdown === toMarkdown({...post,markdown:undefined})) {
+      update({markdown:undefined})
+      return setMarkdownMode(false)
+    }
+    if (parseDocument(post.markdown).invalidFlow) {
+      message.warning('请先修复流程图或移除对应围栏，以免转换时丢失正文')
+      return
+    }
+    modal.confirm({
+      title:'转换成普通章节？',
+      content:'列表、表格、代码和流程图将转为纯文字。需要保留格式时，请继续用 Markdown，或先导出原文备份。',
+      okText:'转为纯文字章节',cancelText:'继续用 Markdown',
+      onOk() {
+        const {chapters} = parseDocument(post.markdown!)
+        update({markdown:undefined,chapters:chapters.length ? chapters : [blankChapter()]})
+        setMarkdownMode(false)
+      },
+    })
+  }
+
+  async function importFile(file:File) {
+    if (!/\.(md|markdown|txt)$/i.test(file.name) || file.size>2*1024*1024) {
+      message.warning('请选择 2 MB 以内的 .md、.markdown 或 .txt 文件')
+      return
+    }
+    try {
+      const text = new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+      const suggested = /^#\s+(.+)$/m.exec(text)?.[1]?.trim() || file.name.replace(/\.[^.]+$/,'')
+      function apply() {
+        setMarkdownMode(true)
+        update({markdown:text, ...(!post.title.trim() ? {title:suggested} : {})})
+      }
+      if (toMarkdown(post).trim()) {
+        modal.confirm({title:'用文件内容替换当前正文？',content:'标题和文章设置会保留，保存前不会写入博客。',okText:'替换正文',cancelText:'取消',onOk:apply})
+      } else apply()
+    } catch { message.error('无法读取，请检查是否为 UTF-8 文本文件') }
+  }
+  async function download(format:ExportFormat) {
+    setExporting(true)
+    try {
+      const { exportArticle } = await import('./exportArticle')
+      await exportArticle(post,format)
+    } catch (e) { message.error(e instanceof Error ? e.message : '导出失败') }
+    finally { setExporting(false) }
+  }
 
   useEffect(() => { onDirtyChange?.(dirty) }, [onDirtyChange, dirty])
   useEffect(() => {
@@ -98,6 +166,7 @@ export default function Editor({
   }
 
   function reject(id: string, reason: string) {
+    if (['slug','category','date','cover'].includes(id)) setFolded(false)
     setInvalid(id)
     focusField(id)
     message.warning(reason)
@@ -116,6 +185,12 @@ export default function Editor({
         ...(c.code?.text.trim() ? { code: c.code } : {}),
       })),
     }
+    if (post.markdown !== undefined) {
+      const parsed = parseDocument(post.markdown)
+      if (!draft && parsed.invalidFlow) return reject('markdown-source','流程图数据不完整，请检查画板')
+      if (!draft && !parsed.chapters.length) return reject('markdown-source','请填写 Markdown 正文')
+      next.chapters = parsed.chapters
+    }
     if (!next.title) return reject('article-title', '请填写文章标题')
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(next.slug)) {
       return reject('slug', '请填写文章路径，可用小写字母、数字和连字符，例如 hello-world')
@@ -127,7 +202,7 @@ export default function Editor({
       if (!next.summary) return reject('summary', '发布前请填写文章摘要')
       for (const [i, chapter] of next.chapters.entries()) {
         if (!chapter.heading) return reject('heading-' + i, '请填写第 ' + (i + 1) + ' 章的标题')
-        if (!chapter.paragraphs.length) return reject('body-' + i, '请填写第 ' + (i + 1) + ' 章的正文')
+        if (!chapter.paragraphs.length) return reject(post.markdown !== undefined ? 'markdown-source' : 'body-' + i, '请填写第 ' + (i + 1) + ' 章的正文')
       }
     }
     // The parent displays API errors. Retain the working copy if a save fails.
@@ -149,6 +224,9 @@ export default function Editor({
           {dirty && <small>未保存</small>}
         </div>
         <div>
+          <Dropdown trigger={['click']} menu={{items: formats, onClick:({key})=>download(key as ExportFormat)}}>
+            <Button icon={<Download size={16}/>} loading={exporting}>导出</Button>
+          </Dropdown>
           <Button icon={<Eye size={16} />} onClick={() => setPreview(true)}>预览</Button>
           <Button onClick={() => save(true)} disabled={busy}>{published ? '转为草稿' : '保存草稿'}</Button>
           <Button type="primary" icon={published ? <Save size={16} /> : <Send size={16} />}
@@ -165,8 +243,9 @@ export default function Editor({
             variant="borderless" value={post.summary} onChange={e => update({ summary: e.target.value })}
             autoSize={{ minRows: 2 }} />
         </section>
-        <aside className="editor-card editor-settings">
-          <h2>文章设置</h2>
+        <aside className={'editor-card editor-settings'+(markdownMode && folded?' folded':'')}>
+          <h2>文章设置{markdownMode && <Button size="small" type="link" aria-expanded={!folded}
+            onClick={()=>setFolded(!folded)}>{folded?'展开设置':'收起设置'}</Button>}</h2>
           <div id="cover">
             <span>文章封面</span>
             <CoverPicker value={post.cover} onChange={cover => update({ cover })} covers={covers} upload={uploadCover} />
@@ -192,11 +271,19 @@ export default function Editor({
               onChange={e => update({ keywords: e.target.value })} />
           </div>
         </aside>
-        <section className="editor-body">
+        <section className={'editor-body'+(markdownMode?' markdown':'')}>
           <div className="editor-body-title">
             <h2>文章正文</h2>
-            <small>回车分段，章节标题将生成目录</small>
+            <Segmented options={['章节编辑','Markdown']} value={markdownMode?'Markdown':'章节编辑'} onChange={switchEditor}/>
+            <input type="file" hidden ref={fileInput} accept=".md,.markdown,.txt" onChange={e=>{
+              const file=e.target.files?.[0]
+              e.target.value=''
+              if(file) void importFile(file)
+            }}/>
+            <Button icon={<FileUp size={16}/>} onClick={()=>fileInput.current?.click()}>导入文档</Button>
+            {!markdownMode && <small>回车分段，章节标题将生成目录</small>}
           </div>
+          {markdownMode ? <MarkdownStudio value={toMarkdown(post)} onChange={markdown=>update({markdown})} covers={covers}/> : <>
           {post.chapters.map((chapter, index) => (
             <div key={index} className="editor-card editor-chapter">
               <div className="editor-chapter-tools">
@@ -238,6 +325,7 @@ export default function Editor({
             update({ chapters: [...post.chapters, blankChapter()] })
             focusField('heading-' + post.chapters.length)
           }}>添加章节</Button>
+          </>}
         </section>
       </div>
       <Drawer title="文章预览" size={810} open={preview} onClose={() => setPreview(false)}>

@@ -134,6 +134,7 @@ public final class Main {
         for (String key : List.of("articles", "drafts", "projects")) {
             for (var item : data.get(key)) {
                 if (item.path("cover").asText().equals(cover)) throw new ApiError(409, "此封面仍在使用中");
+                if (item.path("markdown").asText().contains(cover)) throw new ApiError(409, "正文仍在使用此图片");
             }
         }
         Files.delete(root.resolve("public/art/" + cover + ".webp"));

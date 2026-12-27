@@ -3,6 +3,7 @@ import { onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useEventListener } from '@vueuse/core'
 import { useBookmarks } from '@/stores/bookmarks'
+import { useReading } from '@/stores/reading'
 import { useThemeStore } from '@/stores/theme'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import AppFooter from '@/components/layout/AppFooter.vue'
@@ -10,6 +11,7 @@ import CommandDialog from '@/components/CommandDialog.vue'
 
 const theme = useThemeStore()
 const bookmarks = useBookmarks()
+const reading = useReading()
 const route = useRoute()
 const router = useRouter()
 const command = ref<InstanceType<typeof CommandDialog>>()
@@ -27,6 +29,7 @@ watch(() => route.fullPath, () => {
 onMounted(async () => {
   theme.initTheme()
   bookmarks.restore()
+  reading.restore()
   // Keep the original single-page portal's bookmarks usable.
   const old: Record<string, string> = { '#modules': '/projects/', '#status': '/about/', '#capabilities': '/about/#skills' }
   if (route.path !== '/') return

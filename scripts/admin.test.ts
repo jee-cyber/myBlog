@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
@@ -50,9 +51,10 @@ test('本地管理 API', async t => {
   const put = (data: unknown) => fetch(url, {
     method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(data),
   })
-  const post = (body: Uint8Array | string) => fetch(url + '/cover', {
+  const post = (body: Uint8Array<ArrayBuffer> | string) => fetch(url + '/cover', {
     method: 'POST', headers: { ...headers, 'Content-Type': 'image/webp' }, body,
   })
+  const remove = (name: string) => fetch(url + '/cover/' + name, { method: 'DELETE', headers })
 
   await t.test('管理请求需要专用请求头，写入还需同源', async () => {
     assert.equal((await fetch(url)).status, 403)
@@ -68,6 +70,10 @@ test('本地管理 API', async t => {
       { articles: [] },
       { articles: [{ ...sample, slug: '../unsafe' }], projects: [] },
       { articles: [{ ...sample, chapters: [] }] },
+      { articles: [{ ...sample, markdown: '  \n\t' }] },
+      { articles: [{ ...sample, markdown: null }] },
+      { articles: [{ ...sample, markdown: '## 正文', chapters: [] }] },
+      { drafts: [{ ...sample, slug: 'invalid', markdown: 42 }] },
       { articles: [{ ...sample, cover: 'missing' }] },
       { articles: [{ ...sample, date: '2026-02-30' }] },
       { categories: [] },
@@ -90,12 +96,30 @@ test('本地管理 API', async t => {
     assert.equal((await put(initial)).status, 409)
   })
 
-  await t.test('重启后从 SQLite 恢复，外部公开内容可合并，冲突不丢失草稿', async () => {
+  await t.test('升级旧 SQLite 后保留文章、草稿、关联及版本，不改写公开文件', async () => {
     const before = await get()
     await server.close()
-    assert.equal(readFileSync(join(root, '.blog-private/blog.sqlite')).subarray(0, 15).toString(), 'SQLite format 3')
+    const db = join(root, '.blog-private/blog.sqlite')
+    assert.equal(readFileSync(db).subarray(0, 15).toString(), 'SQLite format 3')
+    // Recreate the old schema using the project's JDBC driver, including on Node 20.
+    const fixture = join(root, 'LegacySchema.java')
+    writeFileSync(fixture, `
+      class LegacySchema {
+        public static void main(String[] args) throws Exception {
+          try (var db = java.sql.DriverManager.getConnection("jdbc:sqlite:" + args[0]);
+               var sql = db.createStatement()) {
+            sql.execute("ALTER TABLE articles DROP COLUMN markdown");
+          }
+        }
+      }`)
+    execFileSync('java', ['-cp', 'backend/target/myblog-admin.jar', fixture, db])
     ;({ server, origin, url, headers } = await start())
     assert.deepEqual(await get(), before)
+    assert.equal(readFileSync(blogPath, 'utf8'), JSON.stringify(blog))
+  })
+
+  await t.test('外部公开内容可合并，冲突不丢失草稿', async () => {
+    const before = await get()
     const edited = { ...blog, profile: { ...blog.profile, name: '新作者' } }
     writeFileSync(blogPath, JSON.stringify(edited))
     const merged = await get()
@@ -130,7 +154,6 @@ test('本地管理 API', async t => {
   })
 
   await t.test('只能删除没有被文章、草稿、项目使用的上传图片', async () => {
-    const remove = (name: string) => fetch(url + '/cover/' + name, { method: 'DELETE', headers })
     const current = await get()
     const [article] = current.articles
     const name = article.cover
@@ -148,4 +171,58 @@ test('本地管理 API', async t => {
     assert.equal((await remove(name)).status, 404)
     assert.deepEqual((await get()).covers, ['day'])
   })
+
+  await t.test('Markdown 原文可重启回读及清除，正文和草稿均保护引用图片', async () => {
+    const upload = await post(new Uint8Array(cover))
+    const { cover: name } = await upload.json() as { cover: string }
+    const markdown = [
+      '', '## 开始', '- 列表  ', '  - 子项', '![插图](art/' + name + '.webp)',
+      '## 流程', '```board', '{"nodes":[],"edges":[]}', '```', '', '```ts', '  const n = 1', '```', '',
+    ].join('\r\n')
+    const article = { ...sample, markdown }
+    const draft = { ...sample, slug: 'empty', markdown: '', chapters: [], summary: '' }
+    const save = await put({ ...await get(), articles: [article], drafts: [draft] })
+    assert.equal(save.status, 200)
+    const saved = await get()
+    assert.deepEqual(saved.articles, [article])
+    assert.deepEqual(saved.drafts, [draft])
+    const exported = JSON.parse(readFileSync(blogPath, 'utf8'))
+    assert.deepEqual(exported.articles, [article])
+    assert(!('drafts' in exported))
+    await server.close()
+    ;({ server, origin, url, headers } = await start())
+    assert.deepEqual(await get(), saved)
+    assert.equal((await remove(name)).status, 409)
+
+    const privateDraft = { ...draft, markdown }
+    assert.equal((await put({ ...saved, articles: [sample], drafts: [privateDraft] })).status, 200)
+    const cleared = await get()
+    assert.deepEqual(cleared.articles, [sample])
+    assert.deepEqual(cleared.drafts, [privateDraft])
+    assert.deepEqual(JSON.parse(readFileSync(blogPath, 'utf8')).articles, [sample])
+    assert(!readFileSync(blogPath, 'utf8').includes(name))
+    assert.equal((await remove(name)).status, 409)
+    assert.equal((await put({ ...cleared, drafts: [] })).status, 200)
+    assert.equal((await remove(name)).status, 200)
+  })
+})
+
+test('Markdown 保留混合换行、图片与流程图，并隔离未闭合的围栏', async () => {
+  const { exampleFlow } = await import('../src/content/flow')
+  const { parseDocument, renderMarkdown, toMarkdown } = await import('../src/content/markdown')
+  const block = '~~~flow\r\n' + exampleFlow() + '\n~~~\r\n'
+  const source = '## 图片\r\n\r\n![](art/day.webp)\n\n## 步骤\n\n' + block + '\n## 后文\n\n保留'
+  const result = parseDocument(source)
+  assert.equal(toMarkdown({ ...sample, markdown:source }), source)
+  assert.deepEqual(result.chapters.map(c => c.heading), ['图片','步骤','后文'])
+  assert.deepEqual(result.chapters[0].paragraphs, ['插图'])
+  assert.equal(result.flows.length, 1)
+  assert.equal(source.slice(result.flows[0].start, result.flows[0].end), block)
+  assert.match(result.blocks[1].html, /<svg /)
+  const broken = parseDocument(source.replace('\n~~~\r\n','\n'))
+  assert(broken.invalidFlow && broken.unclosedFlow)
+  assert.equal(broken.flows.length, 0)
+  assert(!renderMarkdown('<b>标签</b>\n\n![外部](https://example.org/demo.png)').includes('<img'))
+  assert.match(renderMarkdown('<b>标签</b>'), /&lt;b&gt;/)
+  assert.deepEqual(parseDocument(toMarkdown(sample)).chapters, sample.chapters)
 })

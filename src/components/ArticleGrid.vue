@@ -1,13 +1,15 @@
 <script setup lang="ts">
+import { useReading } from '@/stores/reading'
 import { Clock3 } from 'lucide-vue-next'
 import { articlePath, artwork, minutes, type articles } from '@/content'
 
-defineProps<{ posts: typeof articles }>()
+defineProps<{ posts: typeof articles; resume?: boolean }>()
+const reading = useReading()
 </script>
 
 <template>
   <div class="grid-list">
-    <RouterLink v-for="p in posts" :key="p.slug" class="preview" :to="articlePath(p.slug)">
+    <RouterLink v-for="p in posts" :key="p.slug" class="preview" :to="(resume && reading.recent.find(r=>r.post.slug===p.slug)?.to) || articlePath(p.slug)">
       <div class="cover"><img :src="artwork(p.cover)" alt="" width="834" height="469" loading="lazy" /></div>
       <div class="meta">
         <span>{{ p.category }}</span><Clock3 :size="14" />{{ minutes(p) }} 分钟

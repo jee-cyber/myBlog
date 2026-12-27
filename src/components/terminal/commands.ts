@@ -19,6 +19,8 @@ export function run(input: string, visit: (path: string) => void): string {
       return [
         'blog               列出文章',
         'read <编号>        阅读文章',
+        'stars / beat       文章星图 / 像素音乐机',
+        'random             随机阅读',
         'projects           浏览项目',
         'lab                进入实验室',
         'about / skills     关于我 / 技术栈',
@@ -31,6 +33,9 @@ export function run(input: string, visit: (path: string) => void): string {
       const post = articles[Number(arg) - 1]
       return post ? say(articlePath(post.slug)) : `请输入 read 1 到 read ${articles.length}`
     }
+    case 'stars': return say('/articles/?view=stars')
+    case 'beat': return say('/lab/?demo=pixel-sequencer')
+    case 'random': return articles.length ? say(articlePath(articles[Math.floor(Math.random()*articles.length)].slug)) : '暂时没有已发布的文章。'
     case 'projects': return say('/projects/')
     case 'lab': return say('/lab/')
     case 'about': return say('/about/')

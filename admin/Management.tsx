@@ -165,7 +165,8 @@ export function Media() {
     <p>图片上传后会写入公开资源目录。支持 12 MB 以内的 JPG、PNG 和 WebP，封面推荐 16:9。</p>
     <div className="tile-grid media">
       {data.covers.map(name => {
-        const used = [...data.articles, ...data.projects, ...data.drafts].filter(a => a.cover === name).length
+        const used = [...data.articles, ...data.projects, ...data.drafts].filter(a =>
+          a.cover === name || ('markdown' in a && a.markdown?.includes(name.startsWith('cover-') ? name : name + '.webp'))).length
         const builtIn = !/^cover-[a-f0-9]{24}$/.test(name)
         return <section className="tile" key={name}>
           <Image src={imageUrl(name)} alt={name} width="100%"/>

@@ -1,17 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { ArrowUpRight, Camera, Workflow } from 'lucide-vue-next'
+import { ArrowUpRight, Camera, Workflow, AudioLines } from 'lucide-vue-next'
 import { articlePath, articles } from '@/content'
 import CameraLab from '@/components/lab/CameraLab.vue'
 import WorkerLab from '@/components/lab/WorkerLab.vue'
 
+import BeatLab from '@/components/lab/BeatLab.vue'
+
 const demos = [
   { name: '港口取景', icon: Camera, view: CameraLab, article: 'camera', topic: '取景坐标与对焦算法' },
   { name: '任务重试', icon: Workflow, view: WorkerLab, article: 'agent', topic: 'Agent 断线恢复策略' },
+  { name: '像素音乐机', icon: AudioLines, view: BeatLab, article: 'pixel-sequencer', topic: '用音频时钟给旋律打拍子' },
 ]
 const route = useRoute()
-const active = computed(() => route.query.demo === 'agent' ? 1 : 0)
+const active = computed(() => Math.max(0, demos.findIndex(item => item.article === route.query.demo)))
 </script>
 
 <template>
@@ -111,6 +114,7 @@ const active = computed(() => route.query.demo === 'agent' ? 1 : 0)
 @media (max-width: 560px) {
   .lab-header { margin-bottom: 18px; }
   .switcher { width: 100%; }
-  .switcher button { flex: 1; padding-inline: 0; }
+  .switcher button { flex: 1; padding-inline: 0; white-space: nowrap; font-size: 13px; gap: 4px; }
 }
+@media (max-width: 360px) { .switcher :deep(svg) { display: none; } }
 </style>

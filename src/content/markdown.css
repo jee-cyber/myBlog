@@ -1,0 +1,27 @@
+.md-body { font-size:var(--article-size,16px); line-height:1.9; overflow-wrap:anywhere; min-width:0; color:inherit; }
+.md-body :is(p,ul,ol,table,blockquote,pre,hr,.flow-diagram,.md-code) { margin:0 0 1em; }
+.md-body :is(h1,h2,h3,h4,h5,h6) { margin:1.2em 0 .55em; line-height:1.45; color:inherit; }
+.md-body :is(h1,h2) { font-size:1.32em; }
+.md-body h3 { font-size:1.14em; }
+.md-body :is(ul,ol) { padding-left:1.7em; }
+.md-body li > :is(p,ol,ul) { margin-bottom:.35em; }
+.md-body hr { border:0; border-top:1px solid #8292b84d; }
+.md-body a { color:var(--accent,#2557cf); text-decoration:underline; text-underline-offset:3px; }
+.md-body blockquote { padding:.6em 1em; border-left:3px solid var(--accent,#316af4); background:var(--surface,#eff5ff); }
+.md-body blockquote > :last-child { margin-bottom:0; }
+.md-body table { display:block; overflow-x:auto; border-collapse:collapse; font-size:.94em; }
+.md-body th,.md-body td { padding:.4em .85em; border:1px solid #8292b86b; min-width:5em; }
+.md-body th,.md-body :not(pre)>code { background:var(--surface,#eef3fb); }
+.md-body :not(pre)>code { padding:2px 5px; border-radius:4px; font-size:.91em; }
+.md-body pre,.md-code { background:#10192b; color:#edf5ff; border-radius:9px; }
+.md-body pre { padding:1em; white-space:pre; overflow-x:auto; font: .88em/1.75 ui-monospace,monospace; }
+.md-code > div { display:flex; align-items:center; justify-content:space-between; padding:8px 16px; color:#becde4; font:14px/1.8 system-ui,sans-serif; }
+.md-code pre { padding-top:4px; }
+.md-body .hljs-string { color:#79f1c8; }
+.md-body .hljs-keyword,.md-body .hljs-literal { color:#ffa4cb; }
+.md-body .hljs-number,.md-body .hljs-title { color:#ffda90; }
+.md-body .hljs-built_in { color:#7fd7ff; }
+.md-body .hljs-comment { color:#aab8d1; }
+.md-body img,.md-body .flow-diagram svg { display:block; max-width:100%; height:auto; margin:0 auto; border-radius:8px; }
+.md-body .flow-diagram { overflow-x:auto; border:1px solid #8292b84d; border-radius:10px; background:white; }
+.md-body .flow-diagram svg { width:100%; min-width:540px; }

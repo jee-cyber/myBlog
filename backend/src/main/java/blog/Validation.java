@@ -64,7 +64,7 @@ final class Validation {
     private static void validateArticles(ArrayNode posts, boolean published, Set<String> slugs,
                                          Set<String> categories, Set<String> images) {
         for (JsonNode item : posts) {
-            ObjectNode post = object(item, "slug", "cover", "title", "category", "keywords", "summary", "chapters", "date");
+            ObjectNode post = object(item, "slug", "cover", "title", "category", "keywords", "summary", "chapters", "date", "markdown");
             if (!slugs.add(identifier(post, "slug"))) throw bad("文章标识不能重复");
             if (!images.contains(required(post, "cover"))) throw bad("文章封面不存在");
             if (!categories.contains(required(post, "category"))) throw bad("文章分类不存在");
@@ -79,6 +79,11 @@ final class Validation {
             }
             if (published) required(post, "summary");
             else text(post.get("summary"), "summary");
+            if (post.has("markdown")) {
+                // Leading spaces and trailing line breaks can be significant in Markdown.
+                String markdown = text(post.get("markdown"), "markdown");
+                if (published && markdown.isBlank()) throw bad("发布前请填写 Markdown 正文");
+            }
             ArrayNode chapters = array(post, "chapters");
             if (published && chapters.isEmpty()) throw bad("发布前至少需要一章正文");
             for (JsonNode part : chapters) {

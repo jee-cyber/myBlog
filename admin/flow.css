@@ -1,0 +1,52 @@
+.flow-board {
+  color: #253858;
+  margin-top: 16px;
+}
+.flow-board .ant-btn svg { width: 16px; height: 16px; }
+.flow-board .ant-btn:not(.ant-btn-icon-only) { padding-inline: 12px; }
+.flow-board [role="alert"] { color: #aa4f14; margin-bottom: 10px; }
+.flow-tools, .flow-history, .flow-config, .flow-caption, .flow-footer, .flow-confirm, .flow-palette {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.flow-history, .flow-confirm { margin-left: auto; }
+.flow-scroll {
+  background-color: #f9fbfe;
+  background-image: radial-gradient(#d8e1ee 1px, transparent 1px);
+  background-size: 18px 18px;
+  border: 1px solid #dce4f0;
+  border-radius: 10px;
+  margin-block: 14px;
+  max-height: 55vh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.flow-canvas { width: 100%; aspect-ratio: 900/448; user-select: none; touch-action: pan-x pan-y; }
+.flow-canvas.expanded { width: max(145%, 760px); }
+.flow-canvas:focus-visible { outline: 2px solid #316af4; outline-offset: -2px; }
+.flow-canvas svg { display: block; width: 100%; height: auto; }
+.flow-canvas [data-flow-id] { cursor: pointer; touch-action: none; }
+.flow-canvas.mode-select [data-flow-id^='n'] { cursor: grab; }
+.flow-canvas.mode-select [data-flow-id^='n']:active { cursor: grabbing; }
+.flow-canvas.mode-draw, .flow-canvas.mode-draw [data-flow-id],
+.flow-canvas.mode-connect [data-flow-id^='n'] { cursor: crosshair; touch-action: none; }
+.flow-tip, .flow-caption, .flow-palette { margin-right: auto; }
+.flow-tip { color: #54637c; font-size: 13px; }
+.flow-caption { flex-wrap: nowrap; flex: 1; max-width: 470px; }
+.flow-caption > span:first-child { flex-shrink: 0; font-weight: 500; }
+.flow-caption .ant-input-affix-wrapper { min-width: 0; }
+.flow-palette { padding-inline: 5px; gap: 12px; }
+.flow-palette button { height: 25px; width: 25px; border-radius: 50%; }
+.flow-palette button[aria-pressed=true] { outline: 2px solid #316af4; outline-offset: 2px; }
+.flow-footer { border-top: 1px solid #e4eaf3; padding-top: 16px; margin-top: 15px; }
+@media (max-width: 760px) {
+  .flow-modal .ant-modal-container { padding: 16px 13px; }
+  .flow-config .flow-caption, .flow-tip, .flow-palette { flex: 1 0 100%; max-width: none; }
+  .flow-board .ant-btn:not(.ant-btn-icon-only) { padding-inline: 9px; gap: 5px; }
+  .flow-scroll { margin-block: 10px; }
+  .flow-tools, .flow-config, .flow-history, .flow-confirm, .flow-footer { gap: 6px; }
+  .flow-footer { row-gap: 12px; margin-top: 12px; padding-top: 12px; }
+}
